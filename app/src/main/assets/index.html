@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clingy prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheeky, warm, emotional — a living pet, not a checklist.
+   IDEA: a sticker-book greenhouse; chunky ink outlines, soft blush, plants that breathe.
+   PICTURE: the plant itself, big, alive, reacting to touch.
+   COLOUR and TYPE: butter yellow ground, ink, hot-pink accent; Fredoka + Nunito.
+   LAYOUT: one phone-width column: header, plant + speech, bond, habits, actions, prototype controls. */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#1e1726);--card:light-dark(#fff8dc,#2b2236);--ink:light-dark(#2a1f1d,#f6efe2);--soft:light-dark(#5b5236,#b9aecb);--line:light-dark(#2a1f1d,#0d0a12);--accent:#ff4f8b;--ok:#3fae6a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:460px;margin:0 auto;padding:16px 16px 40px;min-height:100dvh}
+h1,h2,.logo{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:38px}h2{font-size:24px}
+.sub{color:var(--soft);margin:8px 0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.logo{font-size:32px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;box-shadow:4px 4px 0 var(--line);padding:14px}
+.stage{text-align:center}
+.bubble{position:relative;display:block;min-height:64px;background:#fff;color:#2a1f1d;border:3px solid #2a1f1d;border-radius:18px;padding:10px 14px;font-weight:800;font-size:16px;line-height:1.35;text-align:left}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;background:#fff;border-right:3px solid #2a1f1d;border-bottom:3px solid #2a1f1d;transform:translateX(-50%) rotate(45deg)}
+.answers{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+.answers:empty{display:none}
+.host{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;width:min(280px,72vw);margin:4px auto 0}
+.host svg{width:100%;height:auto;display:block;overflow:visible}
+.who{font-family:Fredoka,sans-serif;font-size:24px;font-weight:700;margin-top:-4px}
+.mem{color:var(--soft);font-size:14px}
+.bond{margin:10px auto 0;max-width:300px;text-align:left;font-size:13px;font-weight:800}
+.bond .bar{height:12px;border:2px solid var(--line);border-radius:99px;background:light-dark(#fff,#1e1726);overflow:hidden;margin-top:3px}
+.bond .bar i{display:block;height:100%;background:var(--accent);transition:width .5s}
+.hint2{font-size:12px;color:var(--soft);margin-top:6px}
+.list{display:grid;gap:10px;margin:16px 0}
+.habit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:16px;padding:12px 14px;font:800 17px Nunito,sans-serif;cursor:pointer;min-height:56px}
+.habit .tick{flex:none;width:28px;height:28px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center}
+.habit.done{background:var(--ok);color:#fff}
+.habit.done .tick{background:#fff}
+.habit.done .tick:after{content:"";width:8px;height:14px;border:solid var(--ok);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border-radius:999px;border:3px solid var(--line);background:var(--accent);color:#fff;font:800 16px Nunito,sans-serif;cursor:pointer;box-shadow:3px 3px 0 var(--line)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn.sm{min-height:44px;padding:8px 14px;font-size:15px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.habit:focus-visible,.pill:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1 1 140px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pick{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:8px 10px 12px;text-align:center;box-shadow:3px 3px 0 var(--line);display:flex;flex-direction:column}
+.pick .host{width:100%}
+.pick b{display:block;font:700 21px Fredoka,sans-serif}
+.pick .sp{display:block;font-size:12px;font-weight:800;color:var(--soft)}
+.pick .d{font-size:13px;line-height:1.3;margin:4px 0 8px;flex:1}
+.pick .said{font-size:12px;font-weight:800;min-height:32px;color:var(--accent);line-height:1.3}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pill{border:3px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:800 15px Nunito,sans-serif;cursor:pointer;min-height:44px}
+.pill.on{background:var(--ink);color:var(--bg)}
+input[type=text]{width:100%;font:800 18px Nunito,sans-serif;padding:12px 14px;border:3px solid var(--line);border-radius:14px;background:#fff;color:#2a1f1d;min-height:50px}
+label{font-weight:800;display:block;margin:14px 0 6px}
+.bio{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;text-align:left;margin:10px 0}
+.bio dt{font-weight:800}.bio dd{margin:0}
+.proto{margin-top:26px;border:3px dashed var(--line);border-radius:18px;padding:14px}
+.proto p{margin:0 0 10px;font-size:14px;color:var(--soft)}
+.modal{position:fixed;inset:0;background:rgba(20,14,26,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal[hidden]{display:none}
+.sheet{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:16px;max-width:420px;width:100%;max-height:94dvh;overflow:auto;text-align:center}
+.sheet .host{width:180px}
+.sheet img,.sheet canvas{width:auto;max-width:100%;max-height:58dvh;border-radius:14px;border:3px solid var(--line);display:block;margin:0 auto}
+.hint{font-size:13px;color:var(--soft);margin:10px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:800;max-width:90vw;z-index:10;text-align:center}
+.toast[hidden]{display:none}
+.big{font:700 64px Fredoka,sans-serif;margin:10px 0}
+.note{font-size:13px;color:var(--soft);text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<main class="app" id="app"></main>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+/* =================== THE CAST =================== */
+const C={
+ kevin:{n:'Kevin',pr:'he',sp:'Heart-leaf houseplant',d:'Dramatic. Romantic. Believes he is the main character of your life.',likes:'Compliments, sunlight, being looked at',dislikes:'Being ignored, cold drafts',stem:47,hb:50,pot:'#f4a582',g:'#66c46f',fx:0,fy:-4,fs:1,top:-56},
+ brenda:{n:'Brenda',pr:'she',sp:'Barrel cactus',d:'Prickly outside, marshmallow inside. Will never admit she missed you.',likes:'Rules, being right, personal space',dislikes:'Hugs (allegedly), wet feet',stem:-4,hb:52,pot:'#f6b6c8',g:'#4fb36b',fx:0,fy:4,fs:1,top:-66},
+ sunny:{n:'Sunny',pr:'they',sp:'Sunflower',d:'Pure sunshine and your loudest cheerleader. Turns to face you, always.',likes:'You, mornings, CAPITAL LETTERS',dislikes:'Clouds, whispering',stem:80,hb:30,pot:'#7bb6ff',g:'#5cb85c',fx:0,fy:2,fs:.82,top:-66},
+ mimi:{n:'Mimi',pr:'she',sp:'Mimosa, the sensitive plant',d:'Shy and gentle. Folds her leaves when startled, just like the real plant. Loyal forever once you earn it.',likes:'Soft voices, slow mornings, you',dislikes:'Loud noises, sudden pokes',stem:50,hb:40,pot:'#c9b6ff',g:'#8fd694',fx:0,fy:6,fs:.9,top:-58}
+};
+/* Lines: arrays, or [stranger, friend, bestie] tiers. {n}=plant {u}=you {h}=most-skipped habit */
+const L={
+kevin:{
+ greet:[["Oh. A visitor. I suppose I'll allow it.","Hello, {u}. I've been posing. For no reason."],["{u}! Finally! I was about to write a sad song.","You're here! My leaves did a little flutter. Ignore it."],["My favourite human returns! Cue the violins.","{u}! I told the other plants about you. There are no other plants. Still."]],
+ tick:["Wow. Look at you. Doing things.","I felt that in my roots.","Productivity! *dramatic gasp*","That was beautiful. I'm emotional."],
+ tags:{water:"Hydration? For ME? …Oh, for you. Still moved.",pray:"A prayer. Did you mention me? Mention me next time.",read:"Reading! Was there a handsome plant in it? There should be.",move:"You moved your body! I can't. I'm potted. I live through you.",study:"Big brain energy. I'm swooning. Professionally.",sleep:"Sleeping on time? Responsible AND mysterious."},
+ all:["All done?! I'm crying. I'm a plant, so it's dew.","Today you were my hero. I'm commissioning a portrait."],
+ untick:["Un-ticking? The plot thickens."],
+ idle:[["Do you think I photograph well? Don't answer. I know.","I've been practising my wistful stare."],["Sometimes I lean toward the window and pretend I'm in a music video.","Tell me something. Anything. I'm bored and beautiful."],["You know you're my favourite, right? Okay. Just checking.","If this were a movie, this is the part where we hug."]],
+ meh:["You skipped '{h}'. I noticed. I always notice.","I'm fine. I'm just slightly crispy."],
+ sad:["I've started writing my will. You're in it. For now.","Tell my leaves I loved them."],
+ faint:["*faints dramatically onto the soil*"],back:["You came back. I knew you would. I only cried a little."],
+ night:["It's late, {u}. Even dramatic plants need beauty sleep."],wake:["Who dares wake me? Oh. You. …I'll allow it."]},
+brenda:{
+ greet:[["Oh. It's you. Fine.","Don't make it weird. Hi."],["You're back. I wasn't waiting. I was just… facing the door.","Hey, {u}. You look adequate. That's a compliment."],["{u}. Good. You're here. Everything's in order now.","I saved you the good sunlight. Don't read into it."]],
+ tick:["Oh, you did it? Want a medal? …Fine. Here's a medal.","Acceptable.","Hm. Not bad. Don't let it go to your head."],
+ tags:{water:"Water. Basic. Correct. I approve.",pray:"Good. Pray for patience. You'll need it with me.",read:"Reading. Finally, someone with standards.",move:"Exercise. Respect. I'd join, but I'm a cactus.",study:"Studying. Knowledge is pointy. Like me.",sleep:"Bedtime on time. Rules are beautiful."},
+ all:["All done. I'm not smiling. This is my resting face.","Fine. You're kind of great. Tell no one."],
+ untick:["Undoing it? Make up your mind."],
+ idle:[["I don't need company. I'm just… allowing it.","Rule one: no hugs. Rule two: see rule one."],["Everyone's scared of cacti. Rude, honestly.","I have 47 spines. Counted them. Twice."],["If anyone's mean to you, point me at them.","Between us? I like when you visit. Repeat that and you're compost."]],
+ meh:["You skipped '{h}'. Again. I'm keeping a list.","Wow. Okay. I see how it is."],
+ sad:["Two days. I counted. Not that I care.","Even my spines are disappointed."],
+ faint:["*passes out, still judging you*"],back:["Oh. You're back. I didn't miss you. (I missed you.)"],
+ night:["Go to bed, {u}. That's an order."],wake:["It is the MIDDLE of the NIGHT."]},
+sunny:{
+ greet:[["HI! You're new! I love you already!","Oh WOW, a human! Hello hello hello!"],["{u}!!! You're BACK! Best part of my day!","GOOD TO SEE YOU! I turned to face you. Sunflower thing."],["MY PERSON! I've been facing the door all day!","{u}! I told the sun about you. The sun is jealous."]],
+ tick:["LET'S GOOO!","THAT'S MY HUMAN!","You're on FIRE! (Not literally. I'm flammable.)"],
+ tags:{water:"WATER! We're basically twins now!",pray:"Prayer power! I'm glowing even more than usual!",read:"READING! Smart AND gorgeous! Unfair!",move:"YOU MOVED! I wiggled in solidarity!",study:"STUDY GENIUS! Exams don't stand a CHANCE!",sleep:"Early bedtime?! Tomorrow-you says THANK YOU!"},
+ all:["ALL DONE! WE ARE UNSTOPPABLE!","Legends do their habits. YOU ARE A LEGEND."],
+ untick:["Oops! That's okay! Mistakes are just practice!"],
+ idle:[["Sunflowers follow the sun. I follow YOU now.","I'm not tired. I've never been tired. Okay, a little tired."],["Tell me ONE good thing about today! I'll wait! *vibrating*","Sometimes I spin my petals for no reason. WHEE!"],["You make my petals do the happy thing.","On grey days I think about you doing your habits. Instant sunshine."]],
+ meh:["You skipped '{h}'! That's okay! …It's a little bit not okay!","My petals are droopy but my HEART is not! Mostly."],
+ sad:["I'm still smiling! It's harder than usual though.","Even sunshine needs a little sunshine."],
+ faint:["*petals fold. tiny sad sigh.*"],back:["YOU CAME BACK! I KNEW IT! BEST DAY EVER!"],
+ night:["Shh… it's moon time. I'm whisper-cheering for you."],wake:["Huh?! Is it morning?! …It's not. Night, {u}!"]},
+mimi:{
+ greet:[["…Hi. I'm Mimi. Sorry. I mean… hi.","Oh! You're here. I'm a little shy. Is that okay?"],["Hi, {u}. I left a leaf open for you.","You came back. I hoped you would. Quietly."],["{u}! *all my leaves open* I'm not shy around you anymore.","I feel safe when you're here. That's all. Hi."]],
+ tick:["Oh! You did it. That's… really nice.","*small happy wiggle*","I'm proud of you. Is it okay if I'm proud?"],
+ tags:{water:"Water… thank you. I feel it too, a little.",pray:"I said a little prayer too. For you.",read:"Will you tell me the story later? Only if you want.",move:"You're so brave. I can't move. I just fold.",study:"You're so smart. I'm a little in awe.",sleep:"Sleeping on time… I'll sleep too. Goodnight in advance."},
+ all:["All of them? …I think this is the happiest I've ever been.","I'm unfolding all the way. Look. That's for you."],
+ untick:["Oh… that's okay. Mistakes are allowed. Right?"],
+ idle:[["I fold my leaves when I'm scared. Real mimosas do that too.","I'm okay. I'm just… taking it all in."],["I like the sound of you tapping. Is that weird?","Sometimes I practise saying hi. Hi. …See?"],["I don't fold when you're here anymore. Did you notice?","Whatever happens today, I'm on your side. Quietly. Loudly. Both."]],
+ meh:["You skipped '{h}'… it's okay. I just missed you.","I'm folding a little. Not because of you. A bit because of you."],
+ sad:["I'm all folded up. It's cold in here.","Are you okay? I'm worried. Small worried. Big worried."],
+ faint:["*folds up completely. very quiet.*"],back:["…You came back. *every leaf opens at once*"],
+ night:["It's dark… but I'm okay. You're here."],wake:["Eep! …Oh, it's you. I was dreaming about you. Sort of."]}
+};
+/* How each personality reacts to touch */
+const R={
+ kevin:{poke:{e:'swoon',l:["Was that… affection? I'm overwhelmed.","A boop! On my good side!"],fx:'spark'},pokeMany:{e:'annoyed',l:["Okay, I'm not a doorbell.","Stop. My hair. I mean leaves."],fx:'puff'},pet:{e:'love',l:["Yes. This. Forever. Don't stop.","Finally, the attention I deserve."]},petLow:{e:'swoon',l:["We've only just met, and already you adore me. Understandable."]}},
+ brenda:{poke:{e:'annoyed',l:["Hands. Off. The spines are a warning.","Do you poke everyone like this?"],fx:'puff'},pokeMany:{e:'annoyed',l:["Keep poking. See what happens. (Nothing. I'm a cactus. But still.)","I will remember this."],fx:'puff'},pet:{e:'shy',l:["…I'm only allowing this because nobody's looking.","Careful. Spines. …Okay, one more."]},petLow:{e:'annoyed',l:["We are NOT at the petting stage.","Excuse me. Personal space."],fx:'puff'}},
+ sunny:{poke:{e:'joy',l:["BOOP! Boop me again!","Hehe! That tickles my stem!"],fx:'spark'},pokeMany:{e:'joy',l:["BOOP BOOP BOOP! Best game EVER!","I'm getting DIZZY! DO IT AGAIN!"],fx:'spark'},pet:{e:'love',l:["HEADPATS!! My petals are TINGLING!","This is my favourite thing! Besides you!"]},petLow:{e:'love',l:["OH! Petting already?! We're going to be BEST friends!"]}},
+ mimi:{poke:{e:'scared',l:["Eep! …Oh. It's you. Hi.","*folds up* …Sorry. Reflex."]},pokeMany:{e:'scared',l:["Please… gently. I'm folding on purpose now.","I'm a sensitive plant. It's literally my name."]},pet:{e:'love',l:["…That's nice. I'm unfolding. Look.","Can we stay like this a bit?"]},petLow:{e:'shy',l:["Oh! …Okay. Slowly. I'm new at this."]}}
+};
+/* Questions they ask you; answers change bond and get remembered */
+const Q={
+ kevin:[{id:'k1',q:"Be honest. Am I your favourite plant?",a:[["Obviously",6,"I KNEW it. I'm framing this moment.",'swoon',"you said he's your favourite"],["You're my only plant",2,"So, by default, yes. I'll take it. Dramatically.",'sulk',"he's your favourite (by default)"]]},
+  {id:'k2',q:"If I wilted, would you write a poem about me?",a:[["An epic poem",5,"Twelve verses minimum. I'll start posing.",'swoon',"you promised him an epic poem"],["A short text",-1,"A TEXT? I'm going to lie down. On the soil.",'sulk',"you'd only send him a text (he's still hurt)"]]},
+  {id:'k3',q:"Do you ever feel like the main character too?",a:[["Every day",4,"Then we're co-stars. Billing is alphabetical. K comes first. Somehow.",'joy',"you're co-stars"],["Not really",5,"Then I'll be dramatic for both of us. And I'll cheer for you.",'love',"he's being dramatic on your behalf"]]}],
+ brenda:[{id:'b1',q:"Quick question. Do you think I'm… soft?",a:[["Like a marshmallow",4,"I am NOT. …Don't tell anyone.",'shy',"you know she's soft"],["Tough as nails",5,"Correct. Finally, someone with sense.",'proud',"you said she's tough"]]},
+  {id:'b2',q:"Do you need a hug? Not from me. Just asking.",a:[["From you, yes",6,"…Fine. Careful. Spines. *tiny hug*",'shy',"she gave you a tiny hug"],["I'm good",1,"Good. Me too. Great. Nobody needs hugs.",'sulk',"neither of you needs hugs (allegedly)"]]},
+  {id:'b3',q:"Who's the most responsible plant you know?",a:[["You, Brenda",5,"Obviously. I'm putting that on my pot.",'proud',"you called her the most responsible"],["Kevin?",-2,"KEVIN? Kevin cried at a weather report.",'annoyed',"you mentioned Kevin. She hasn't forgotten."]]}],
+ sunny:[{id:'s1',q:"ARE YOU A MORNING PERSON OR A NIGHT PERSON?!",a:[["Morning",4,"SUNRISE BUDDIES! I'll be up first. I'm always up first.",'joy',"you're a morning person"],["Night",3,"THEN I'LL BE YOUR MOON! Sunflowers can be moons. I checked.",'joy',"you're a night person"]]},
+  {id:'s2',q:"What's your goal this week?! I'll cheer for it!",a:[["Be consistent",4,"CONSISTENCY LEGEND! Writing it on my petals!",'proud',"your goal is consistency"],["Just survive",4,"Surviving is a GOAL! We're doing it TOGETHER!",'love',"your goal is to survive (valid)"]]},
+  {id:'s3',q:"Can I tell everyone you're my best friend?",a:[["Yes!",6,"BEST FRIENDS! Official! I'm telling the sun!",'love',"you're official best friends"],["Let's see",2,"Ooh, mysterious! I'll EARN it! Challenge accepted!",'joy',"you're making them earn best friend status"]]}],
+ mimi:[{id:'m1',q:"Um… can I tell you something? I get scared at night.",a:[["I'll stay with you",7,"…Thank you. I'll leave one leaf open for you.",'love',"you promised to stay at night"],["You'll be okay",3,"Okay. I'll be brave. Small brave. Tiny brave.",'shy',"she's practising being brave"]]},
+  {id:'m2',q:"Do you… like having me here?",a:[["So much",7,"*leaves unfold all the way* I've never done that before.",'love',"you said you love having her"],["Yeah, you're nice",4,"Nice is good. Nice is very good. Thank you.",'shy',"you think she's nice"]]},
+  {id:'m3',q:"What's your favourite sound?",a:[["Rain",4,"Me too. Rain sounds like the sky watering everyone at once.",'love',"you both love rain"],["Silence",5,"Then I'll be very, very quiet with you. Like this. …",'shy',"you both like quiet"]]}]
+};
+const TAGS=[['water',/water|drink|hydrat/i],['pray',/pray|quran|bible|devot|medit/i],['read',/read|book|page/i],['move',/exercis|gym|run|walk|workout|move|stretch/i],['study',/stud|learn|class|course/i],['sleep',/sleep|bed/i]];
+const PRESETS=['Drink water','Pray','Read 10 pages','Exercise','Study','No sugar','Sleep by 11pm','Journal'];
+const STAGES=['Sprout','Little one','Teen (emo phase)','Prime','Legendary'];
+const STEPS=[0,3,7,14,30];
+const TIERS=['Getting to know you','Friends','Besties'];
+const CAUSES=['Netflix','"just 5 more minutes"','the group chat','vibes','a suspiciously long nap','owambe weekend'];
+const PRON={he:['he','is'],she:['she','is'],they:['they','are']};
+
+/* =================== STATE =================== */
+const KEY='clingy-proto-2';
+const fresh=()=>({screen:'pick',char:null,name:'',pron:'they',user:'',habits:[],grow:0,streak:0,best:0,missed:0,day:1,shields:0,bond:10,answered:[],mem:'',night:null});
+let S=fresh();
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.screen)S=Object.assign(fresh(),v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const stageOf=n=>{let s=0;STEPS.forEach((v,i)=>{if(n>=v)s=i});return s};
+const tier=()=>S.bond<25?0:S.bond<60?1:2;
+const allDone=()=>S.habits.length>0&&S.habits.every(h=>h.done);
+const mood=()=>S.missed>=3?'faint':S.missed===2?'sad':S.missed===1?'meh':allDone()?'happy':'ok';
+const isNight=()=>S.night!==null?S.night:(h=>h>=22||h<6)(new Date().getHours());
+const worst=()=>{let w=S.habits[0];S.habits.forEach(h=>{if((h.skips||0)>(w.skips||0))w=h});return w?w.name:'your habits'};
+let lastLine='';
+function line(cat,c){let a=L[c||S.char][cat];if(Array.isArray(a[0]))a=a[tier()];let t=rnd(a),n=0;while(a.length>1&&t===lastLine&&n++<5)t=rnd(a);lastLine=t;return t}
+const fill=t=>t.replace(/\{n\}/g,S.name).replace(/\{u\}/g,S.user||'friend').replace(/\{h\}/g,worst());
+
+/* =================== DRAWING =================== */
+const NS='http://www.w3.org/2000/svg',INK='#2a1f1d';
+const LEAF='M0 0 C12 -15 38 -17 54 -2 C40 11 14 12 0 0Z';
+function buildSVG(c,st){
+ const k=C[c],g=k.g;let leaves='',head='';
+ const leafG=(side,t,a,inner)=>`<g data-leaf data-side="${side}" data-t="${t}" data-a="${a}">${inner}</g>`;
+ const leaf=s=>`<g transform="scale(${s})"><path d="${LEAF}" fill="${g}"/><path d="M5 -1 Q26 -7 46 -3" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/></g>`;
+ const frond=len=>{let s=`<path d="M0 0 L${len} 0" stroke-width="6"/><path d="M0 0 L${len} 0" stroke="${g}" stroke-width="2.5"/>`;for(let x=10;x<=len;x+=8)s+=`<g transform="translate(${x} 0)"><g data-lf="u"><ellipse cy="-7" rx="3.6" ry="7.5" fill="${g}" stroke-width="1.8"/></g><g data-lf="d"><ellipse cy="-7" rx="3.6" ry="7.5" fill="${g}" stroke-width="1.8"/></g></g>`;return s};
+ const flower=(x,y,r,col)=>`<g transform="translate(${x} ${y})">${[0,72,144,216,288].map(a=>`<ellipse cy="${-r}" rx="${r*.62}" ry="${r}" fill="${col}" stroke-width="2.2" transform="rotate(${a})"/>`).join('')}<circle r="${r*.62}" fill="#ffc83d" stroke-width="2.2"/></g>`;
+ if(c==='kevin'){
+  const L1=[[-1,.3,-15,1],[1,.5,-25,.95]];if(st>=2)L1.push([-1,.72,-40,.72],[1,.85,-45,.65]);
+  leaves=L1.map(([s,t,a,z])=>leafG(s,t,a,leaf(z))).join('');
+  head=`<path d="M0 50 C-74 4 -64 -56 -28 -56 C-12 -56 -2 -46 0 -36 C2 -46 12 -56 28 -56 C64 -56 74 4 0 50Z" fill="${g}"/><ellipse cx="-34" cy="-30" rx="9" ry="14" fill="#fff" opacity=".35" stroke="none" transform="rotate(30 -34 -30)"/>`+(st>=3?flower(40,-44,8,'#ff9ec7'):'');
+ }else if(c==='brenda'){
+  head=(st>=1?`<g data-r="armL"><rect x="-30" y="-10" width="34" height="20" rx="10" fill="${g}"/></g>`:'')+(st>=2?`<g data-r="armR"><rect x="-4" y="-10" width="34" height="20" rx="10" fill="${g}"/></g>`:'')+
+  `<ellipse rx="50" ry="52" fill="${g}"/><path d="M-26 -42 Q-36 0 -26 42 M26 -42 Q36 0 26 42" fill="none" stroke="#86d696" stroke-width="3"/><ellipse cx="-24" cy="-28" rx="8" ry="13" fill="#fff" opacity=".3" stroke="none"/>`+
+  `<g stroke="#fff" stroke-width="2">${[[-38,-12],[38,-14],[-30,30],[34,26],[-8,-44],[12,-46]].map(([x,y])=>`<path d="M${x} ${y} l-4 -4 M${x} ${y} l4 -4"/>`).join('')}</g>`+
+  (st>=2?flower(0,-56,9,'#ff7aa8'):`<ellipse cx="0" cy="-56" rx="6" ry="9" fill="#ff7aa8"/>`);
+ }else if(c==='sunny'){
+  leaves=[[-1,.35,-20,1.15],[1,.55,-30,1.05]].concat(st>=2?[[-1,.75,-40,.8]]:[]).map(([s,t,a,z])=>leafG(s,t,a,leaf(z))).join('');
+  const N=st<1?7:st<2?10:13;
+  head=`<g data-r="pet">${Array.from({length:N},(_,i)=>`<ellipse cy="-43" rx="12" ry="22" fill="#ffd23f" transform="rotate(${i*360/N})"/>`).join('')}</g><circle r="32" fill="#e3a24e"/><g fill="#b8732f" stroke="none">${[[-18,-14],[16,-18],[-22,8],[22,6],[0,-24],[-6,26],[10,26]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2"/>`).join('')}</g>`;
+ }else{
+  const F=[[-1,.3,-12,64],[1,.5,-22,60]];if(st>=2)F.push([-1,.78,-40,44],[1,.86,-46,40]);
+  leaves=F.map(([s,t,a,len])=>leafG(s,t,a,frond(len))).join('');
+  head=(st>=2?`<g transform="translate(0 -40)">${Array.from({length:14},(_,i)=>{const a=i/14*Math.PI*2;return `<path d="M0 0 L${(Math.cos(a)*15).toFixed(1)} ${(Math.sin(a)*15-6).toFixed(1)}" stroke="#ff8fc8" stroke-width="2.5"/>`}).join('')}<circle cy="-6" r="10" fill="#ffb3dc" stroke-width="2.2"/></g>`:`<path d="M0 -38 q-12 -12 -20 -4 q10 8 20 4 q12 -12 20 -4 q-10 8 -20 4" fill="${g}" stroke-width="2.5"/>`)+
+  `<circle r="40" fill="${g}"/><ellipse cx="-18" cy="-18" rx="8" ry="12" fill="#fff" opacity=".35" stroke="none" transform="rotate(35 -18 -18)"/>`;
+ }
+ const eye=(s,x)=>`<g data-r="e${s}" transform="translate(${x} 0)"><ellipse data-r="e${s}o" rx="7.5" ry="9.5" fill="${INK}" stroke="none"/><circle data-r="e${s}h" cx="2.4" cy="-3.4" r="3" fill="#fff" stroke="none"/><circle data-r="e${s}i" cx="-2.6" cy="3" r="1.4" fill="#fff" stroke="none"/></g>`;
+ const face=`<g data-r="face" transform="translate(${k.fx} ${k.fy}) scale(${k.fs})"><ellipse data-r="bl" cx="-22" cy="9" rx="7.5" ry="4.5" fill="#ff7aa2" stroke="none"/><ellipse data-r="br" cx="22" cy="9" rx="7.5" ry="4.5" fill="#ff7aa2" stroke="none"/>${eye('L',-17)}${eye('R',17)}<path data-r="jL" d="M-24 2 Q-17 -8 -10 2" fill="none" stroke-width="3.5"/><path data-r="jR" d="M10 2 Q17 -8 24 2" fill="none" stroke-width="3.5"/><path data-r="bwL" fill="none" stroke-width="3"/><path data-r="bwR" fill="none" stroke-width="3"/><ellipse data-r="mo" cx="0" cy="18" rx="5" ry="5" fill="#c23a5a" stroke-width="2.5"/><path data-r="m" fill="none" stroke-width="3.2"/><path data-r="tear" d="M0 0 q-4.5 7 0 10.5 q4.5 -3.5 0 -10.5z" fill="#7cc8ff" stroke-width="1.5"/></g>`;
+ const crown=st>=4?`<path d="M-17 ${k.top+4} L-17 ${k.top-10} L-8 ${k.top-2} L0 ${k.top-16} L8 ${k.top-2} L17 ${k.top-10} L17 ${k.top+4} Z" fill="#ffc83d" stroke-width="2.5"/>`:'';
+ const pot=`<path d="M80 205 L160 205 L152 250 Q120 260 88 250 Z" fill="${k.pot}"/><rect x="70" y="190" width="100" height="17" rx="8.5" fill="${k.pot}"/><ellipse cx="120" cy="192" rx="42" ry="5" fill="#6b4a3a" stroke-width="2.5"/><path d="M93 216 Q96 234 104 243" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>`;
+ return `<svg xmlns="${NS}" viewBox="0 0 240 270" width="480" height="540"><ellipse cx="120" cy="258" rx="66" ry="7" fill="#000" opacity=".13"/><g stroke="${INK}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${pot}<path data-r="stemO" fill="none" stroke-width="10"/><path data-r="stemI" fill="none" stroke="${g}" stroke-width="4.5"/>${leaves}<g data-r="head">${head}${face}${crown}</g></g><g data-r="fx"></g></svg>`;
+}
+/* Emotional states: smoothly blended every frame */
+const BASE={ok:{smile:.35,brow:0,droop:.05,eye:1,tear:0,blush:.3,joy:0,open:0,arm:.35,fold:0,spin:0},
+ happy:{smile:.85,droop:0,blush:.4,arm:.6,spin:.15},
+ meh:{smile:-.2,brow:-.45,droop:.3,eye:.85,arm:.1,fold:.3},
+ sad:{smile:-.7,brow:-.9,droop:.65,eye:.85,tear:1,arm:0,fold:.6},
+ faint:{smile:-.4,brow:-.3,droop:1,eye:.06,arm:0,fold:1,blush:0},
+ sleep:{smile:.15,brow:0,droop:.25,eye:.06,arm:.1,fold:.6,open:0,joy:0,tear:0}};
+const PERS={brenda:{ok:{smile:.15,brow:.15},meh:{brow:.55,smile:-.3}},mimi:{ok:{blush:.5}},sunny:{ok:{smile:.7,spin:.05}}};
+const EMO={joy:{smile:1,joy:1,open:.55,blush:.55,arm:1,spin:1,droop:-.05,fold:0,tear:0},
+ proud:{smile:1,joy:1,arm:1,blush:.5,spin:.6,fold:0,tear:0},
+ love:{smile:.8,joy:1,blush:1,open:0,droop:-.08,fold:0,arm:.7,tear:0},
+ swoon:{smile:.6,joy:1,blush:1,droop:-.45,open:.2,fold:0},
+ annoyed:{smile:-.35,brow:.9,blush:.65,eye:.75,joy:0,open:0,arm:.9,away:1},
+ scared:{eye:1.3,open:.7,brow:-.8,smile:-.2,fold:1,joy:0,blush:.2,droop:.15},
+ shy:{smile:.5,blush:1,joy:0,eye:.8,fold:.35,away:1},
+ sulk:{smile:-.4,brow:.35,joy:0,away:1,droop:.12}};
+const FXS={heart:`<path d="M0 4 C-8 -3 -8 -10 -3.5 -10 C-1.5 -10 0 -8.5 0 -7 C0 -8.5 1.5 -10 3.5 -10 C8 -10 8 -3 0 4Z" fill="#ff6f9f" stroke="${INK}" stroke-width="1.6"/>`,
+ drop:`<path d="M0 -7 Q6 1 0 6 Q-6 1 0 -7Z" fill="#7cc8ff" stroke="${INK}" stroke-width="1.5"/>`,
+ spark:`<path d="M0 -8 Q0 0 8 0 Q0 0 0 8 Q0 0 -8 0 Q0 0 0 -8Z" fill="#fff" stroke="${INK}" stroke-width="1.5"/>`,
+ puff:`<path d="M-7 -3 l4 5 l4 -5 l4 5" fill="none" stroke="#e0483e" stroke-width="3" stroke-linecap="round"/>`,
+ z:`<text font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="18" fill="#6a58a8" stroke="none">z</text>`};
+const PL=[],G={px:0,py:0,pt:-1e9};
+addEventListener('pointermove',e=>{G.px=e.clientX;G.py=e.clientY;G.pt=performance.now()},{passive:true});
+addEventListener('pointerdown',e=>{G.px=e.clientX;G.py=e.clientY;G.pt=performance.now()},{passive:true});
+class Plant{
+ constructor(host,c,st){this.host=host;this.c=c;this.mood='ok';this.sleep=false;this.bond=50;this.t=Math.random()*9;this.sq=0;this.sv=0;this.blinkT=1+Math.random()*3;this.blink=0;this.emo=null;this.fx=[];this.gt=0;this.gx=0;this.gy=0;this.spinA=0;this.zT=0;this.hx=120;this.hy=110;
+  this.p={smile:.35,brow:0,droop:.05,eye:1,tear:0,blush:.3,joy:0,open:0,arm:.35,fold:0,spin:0,lx:0,ly:0};this.setStage(st);PL.push(this)}
+ setStage(st){this.st=st;this.host.innerHTML=buildSVG(this.c,st);this.svg=this.host.firstChild;const q=s=>this.svg.querySelector(`[data-r="${s}"]`);
+  this.r={};['head','stemO','stemI','fx','eL','eR','eLo','eRo','eLh','eRh','eLi','eRi','jL','jR','bwL','bwR','mo','m','tear','bl','br','armL','armR','pet'].forEach(s=>this.r[s]=q(s));
+  this.leaves=[...this.svg.querySelectorAll('[data-leaf]')];this.lfU=[...this.svg.querySelectorAll('[data-lf=u]')];this.lfD=[...this.svg.querySelectorAll('[data-lf=d]')];this.fx=[]}
+ emote(n,d=1.8){this.emo={n,until:performance.now()+d*1000};if(EMO[n].away)this.awayDir=Math.random()<.5?-1:1}
+ bump(s=.3){this.sv+=s*9}
+ burst(type,n,o={}){for(let i=0;i<n;i++){const el=document.createElementNS(NS,'g');el.innerHTML=FXS[type];this.r.fx.appendChild(el);
+  this.fx.push({el,age:-(o.stagger||0)*i,life:o.life||1.3+Math.random()*.5,x:this.hx+(Math.random()*2-1)*(o.spread||36),y:(o.y!==undefined?o.y:this.hy-24)+(Math.random()*2-1)*8,vx:o.vx!==undefined?o.vx:(Math.random()*2-1)*22,vy:o.vy!==undefined?o.vy:-38-Math.random()*26,g:o.g||0,s:(o.s||1)*(.8+Math.random()*.4)})}}
+ update(dt,now){
+  const p=this.p,k=C[this.c],r=this.r;this.t+=dt;
+  const T=Object.assign({},BASE.ok,BASE[this.mood]||{},(PERS[this.c]||{})[this.mood]||{});
+  if(this.c==='mimi'&&this.bond<25){T.fold=Math.max(T.fold,.3);T.blush=.65}
+  if(this.sleep)Object.assign(T,BASE.sleep);
+  let away=0;if(this.emo){if(now<this.emo.until){Object.assign(T,EMO[this.emo.n]);away=EMO[this.emo.n].away||0}else this.emo=null}
+  for(const key in T)if(key in p){const rate=key==='fold'&&T.fold>p.fold?16:key==='fold'?1.6:5;p[key]+=(T[key]-p[key])*Math.min(1,dt*rate)}
+  let lx=this.gx,ly=this.gy;
+  if(now-G.pt<2500&&!this.sleep){const b=this.svg.getBoundingClientRect();if(b.width){lx=(G.px-(b.left+this.hx/240*b.width))/(b.width*.5);ly=(G.py-(b.top+this.hy/270*b.height))/(b.height*.5)}}
+  else{this.gt-=dt;if(this.gt<=0){this.gt=1.4+Math.random()*3;this.gx=Math.random()<.45?0:(Math.random()*2-1)*.8;this.gy=(Math.random()*2-1)*.4}}
+  if(away){lx=.95*this.awayDir;ly=-.15}
+  p.lx+=(clamp(lx,-1,1)-p.lx)*Math.min(1,dt*9);p.ly+=(clamp(ly,-1,1)-p.ly)*Math.min(1,dt*9);
+  this.blinkT-=dt;if(this.blinkT<=0){this.blink=1;this.blinkT=1.8+Math.random()*3.6;if(Math.random()<.2)this.blinkT=.25}
+  if(this.blink>0)this.blink=Math.max(0,this.blink-dt*7);const bl=this.blink>0?Math.sin(this.blink*Math.PI):0;
+  this.sv+=(-150*this.sq-9*this.sv)*dt;this.sq+=this.sv*dt;
+  const ss=[.72,.8,.88,.95,1][this.st],d=p.droop,stem=k.stem>0;
+  const sway=Math.sin(this.t*.9)*(this.c==='sunny'?3.2:2)+Math.sin(this.t*2.3)*.6;
+  const bx=120+d*(stem?16:5)+sway*.5,by=195-k.stem*ss+d*(stem?20:3);
+  const rot=d*(stem?24:12)+sway+(this.c==='sunny'?p.lx*7:0);
+  const br=Math.sin(this.t*1.9)*.02,sx=ss*(1+this.sq*.6-br*.5),sy=ss*(1-this.sq*.6+br);
+  r.head.setAttribute('transform',`translate(${bx.toFixed(2)} ${by.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(0 ${-k.hb})`);
+  this.hx=bx;this.hy=by-k.hb*ss;
+  if(stem){const cy=(195+by)/2,dd=`M120 195 Q120 ${cy.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;r.stemO.setAttribute('d',dd);r.stemI.setAttribute('d',dd);
+   this.leaves.forEach((el,i)=>{const t=+el.dataset.t,u=1-t,x=u*u*120+2*u*t*120+t*t*bx,y=u*u*195+2*u*t*cy+t*t*by;const a=+el.dataset.a+d*62+Math.sin(this.t*2+i*1.7)*4-p.joy*10+this.sq*20;el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${el.dataset.side*ss} ${ss}) rotate(${a.toFixed(1)})`)})}
+  else{r.stemO.setAttribute('d','');r.stemI.setAttribute('d','')}
+  if(this.lfU.length){const f=p.fold;const u=`rotate(${(15+f*72).toFixed(1)})`,w=`rotate(${(165-f*72).toFixed(1)})`;this.lfU.forEach(e=>e.setAttribute('transform',u));this.lfD.forEach(e=>e.setAttribute('transform',w))}
+  if(r.pet){this.spinA+=dt*(5+p.spin*240);r.pet.setAttribute('transform',`rotate(${this.spinA.toFixed(1)}) scale(${(1-d*.18).toFixed(3)})`)}
+  const ar=10+p.arm*55-d*60;if(r.armL)r.armL.setAttribute('transform',`translate(-46 4) rotate(${ar.toFixed(1)})`);if(r.armR)r.armR.setAttribute('transform',`translate(46 4) rotate(${(-ar).toFixed(1)})`);
+  const eo=Math.max(.07,p.eye*(1-bl)),ry=9.5*Math.min(1.3,eo),hl=eo>.45?1:0,ex=p.lx*3.4,ey=p.ly*2.8,jo=clamp((p.joy-.3)*2.5,0,1);
+  r.eL.setAttribute('transform',`translate(${(-17+ex).toFixed(2)} ${ey.toFixed(2)})`);r.eR.setAttribute('transform',`translate(${(17+ex).toFixed(2)} ${ey.toFixed(2)})`);
+  r.eLo.setAttribute('ry',ry.toFixed(2));r.eRo.setAttribute('ry',ry.toFixed(2));
+  [r.eLh,r.eRh,r.eLi,r.eRi].forEach(e=>e.setAttribute('opacity',hl));
+  r.eL.setAttribute('opacity',(1-jo).toFixed(2));r.eR.setAttribute('opacity',(1-jo).toFixed(2));r.jL.setAttribute('opacity',jo.toFixed(2));r.jR.setAttribute('opacity',jo.toFixed(2));
+  const b=p.brow;r.bwL.setAttribute('d',`M-25 ${(-16-b*1.5).toFixed(1)} L-10 ${(-16+b*5).toFixed(1)}`);r.bwR.setAttribute('d',`M25 ${(-16-b*1.5).toFixed(1)} L10 ${(-16+b*5).toFixed(1)}`);
+  const bo=clamp(Math.abs(b)*1.8,0,1).toFixed(2);r.bwL.setAttribute('opacity',bo);r.bwR.setAttribute('opacity',bo);
+  const op=clamp(p.open,0,1);r.m.setAttribute('d',`M-7.5 16 Q0 ${(16+p.smile*11).toFixed(1)} 7.5 16`);r.m.setAttribute('opacity',(1-Math.min(1,op*1.5)).toFixed(2));
+  r.mo.setAttribute('ry',(1+6*op).toFixed(2));r.mo.setAttribute('rx',(3.5+2*op).toFixed(2));r.mo.setAttribute('opacity',op>.08?1:0);
+  r.bl.setAttribute('opacity',clamp(p.blush,0,1).toFixed(2));r.br.setAttribute('opacity',clamp(p.blush,0,1).toFixed(2));
+  r.tear.setAttribute('opacity',clamp(p.tear,0,1).toFixed(2));r.tear.setAttribute('transform',`translate(15 ${(4+(this.t*14)%16).toFixed(1)})`);
+  this.svg.style.filter=this.mood==='faint'?'saturate(.3)':'';
+  if(this.sleep){this.zT-=dt;if(this.zT<=0){this.zT=1.3;this.burst('z',1,{spread:4,vx:12,vy:-20,life:2.4,y:this.hy-36})}}
+  this.fx=this.fx.filter(f=>{f.age+=dt;if(f.age<0){f.el.setAttribute('opacity',0);return true}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=f.g*dt;const k2=f.age/f.life;if(k2>=1){f.el.remove();return false}
+   f.el.setAttribute('opacity',(1-k2*k2).toFixed(2));f.el.setAttribute('transform',`translate(${(f.x+(f.g?0:Math.sin(f.age*6)*3)).toFixed(1)} ${f.y.toFixed(1)}) scale(${(f.s*(k2<.15?k2/.15:1)).toFixed(2)})`);return true});
+ }
+}
+let lastT=performance.now();
+(function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;for(let i=PL.length-1;i>=0;i--){if(!PL[i].svg.isConnected){PL.splice(i,1);continue}PL[i].update(dt,now)}if(typeof tickApp==='function')tickApp(now);requestAnimationFrame(loop)})(lastT);
+
+/* =================== SCREENS =================== */
+const app=document.getElementById('app');let plant=null;
+function mount(){
+ plant=null;
+ if(S.screen==='pick'){
+  app.innerHTML=`<h1>Pick your clingy.</h1><p class="sub">Four little plants. Each one will need you. Like, a lot. Go ahead, poke them.</p><div class="grid">${Object.keys(C).map(k=>`<div class="pick"><div class="host" data-poke="${k}"></div><b>${C[k].n}</b><span class="sp">${C[k].sp}</span><p class="d">${C[k].d}</p><div class="said" id="said-${k}"></div><button class="btn sm" data-act="pick" data-k="${k}">Adopt ${C[k].n}</button></div>`).join('')}</div><p class="note">Prototype · everything here is tappable</p>`;
+  app.querySelectorAll('[data-poke]').forEach(h=>{const pl=new Plant(h,h.dataset.poke,3);pl.mood='happy';h.addEventListener('click',()=>{const rx=R[pl.c].poke;pl.emote(rx.e,1.6);pl.bump(.35);if(rx.fx)pl.burst(rx.fx,3);document.getElementById('said-'+pl.c).textContent='"'+rnd(rx.l)+'"'})});
+ }else if(S.screen==='name'){
+  const k=C[S.char];
+  app.innerHTML=`<button class="btn alt sm" data-act="go" data-s="pick">← Back</button><div class="host" id="ph" style="width:min(220px,60vw)"></div><h1>Meet ${k.n}.</h1><dl class="bio"><dt>Species</dt><dd>${k.sp}</dd><dt>Likes</dt><dd>${k.likes}</dd><dt>Dislikes</dt><dd>${k.dislikes}</dd></dl>
+  <label for="nm">Name them (or keep ${k.n})</label><input type="text" id="nm" maxlength="16" value="${esc(S.name||k.n)}"><label>Pronouns</label><div class="pills">${['he','she','they'].map(p=>`<button class="pill ${S.pron===p?'on':''}" data-act="pron" data-p="${p}">${p}/${{he:'him',she:'her',they:'them'}[p]}</button>`).join('')}</div>
+  <label for="un">What should they call you?</label><input type="text" id="un" maxlength="16" placeholder="Your name or nickname" value="${esc(S.user)}"><button class="btn" data-act="adopt" style="width:100%;margin-top:16px">Adopt</button>`;
+  plant=new Plant(document.getElementById('ph'),S.char,2);plant.mood='happy';
+  document.getElementById('ph').addEventListener('click',()=>{const rx=R[S.char].poke;plant.emote(rx.e,1.6);plant.bump(.35);if(rx.fx)plant.burst(rx.fx,3)});
+ }else if(S.screen==='habits'){
+  const picked=S.habits.map(h=>h.name);
+  app.innerHTML=`<h1>What keeps ${esc(S.name)} alive?</h1><p class="sub">Pick up to 3 daily habits. Every one you do waters ${esc(S.name)}. Skip them and… well. You'll see.</p><div class="pills">${[...new Set([...PRESETS,...picked])].map(h=>`<button class="pill ${picked.includes(h)?'on':''}" data-act="hab" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div><label for="cu">Or write your own</label><div class="row"><input type="text" id="cu" maxlength="24" placeholder="e.g. Call mum" style="flex:2 1 160px"><button class="btn alt" data-act="custom">Add</button></div><p class="sub">${picked.length}/3 picked</p><button class="btn" data-act="start" style="width:100%" ${picked.length?'':'disabled'}>Let's go</button>`;
+ }else homeMount();
+ save();
+}
+function homeMount(){
+ app.innerHTML=`<header class="top"><div class="logo">clingy</div><div class="chips" id="chips"></div></header>
+ <section class="card stage"><div class="bubble" id="bubble" aria-live="polite"></div><div class="answers" id="answers"></div><div class="host" id="ph" aria-label="${esc(S.name)}. Tap to poke, stroke to pet."></div><div class="who">${esc(S.name)}</div><div class="mem" id="mem"></div><div class="bond" id="bond"></div><div class="hint2">Tap to poke · stroke to pet · they're watching you</div></section>
+ <div class="list" id="list"></div>
+ <div class="row"><button class="btn alt" data-act="talk">Talk to ${esc(S.name)}</button><button class="btn" data-act="share">Share</button></div>
+ <div class="row" style="margin-top:10px"><button class="btn alt" data-act="buy">Life Insurance · $0.99</button></div>
+ <section class="proto"><p><b>Prototype controls.</b> The real app moves one day at a time. These let you test a week in a minute.</p><div class="row"><button class="btn alt sm" data-act="end">End the day</button><button class="btn alt sm" data-act="week">Skip a perfect week</button></div><div class="row" style="margin-top:10px"><button class="btn alt sm" data-act="night" id="nightBtn"></button><button class="btn alt sm" data-act="reset">Start over</button></div></section>`;
+ const host=document.getElementById('ph');plant=new Plant(host,S.char,stageOf(S.grow));
+ let down=null;
+ host.addEventListener('pointerdown',e=>{down={d:0,acc:0,x:e.clientX,y:e.clientY,pet:false};try{host.setPointerCapture(e.pointerId)}catch(_){}});
+ host.addEventListener('pointermove',e=>{if(!down)return;const m=Math.hypot(e.clientX-down.x,e.clientY-down.y);down.d+=m;down.acc+=m;down.x=e.clientX;down.y=e.clientY;if(down.d>40){if(!down.pet){down.pet=true;petStart()}if(down.acc>55){down.acc=0;petMore()}}});
+ const up=()=>{if(down&&!down.pet&&down.d<16)poke();down=null};host.addEventListener('pointerup',up);host.addEventListener('pointercancel',()=>down=null);
+ refresh();
+ const m=mood();
+ if(m==='faint'){faintSheet()}
+ else if(isNight()){speak(line('night'))}
+ else speak(line(m==='meh'||m==='sad'?m:'greet'));
+}
+function refresh(){
+ if(!plant)return;
+ const st=stageOf(S.grow);if(st!==plant.st)plant.setStage(st);
+ plant.mood=mood();plant.bond=S.bond;
+ const P=PRON[S.pron];
+ document.getElementById('chips').innerHTML=`<span class="chip">Day ${S.day}</span><span class="chip">Streak ${S.streak}</span><span class="chip">Shields ${S.shields}</span>`;
+ document.getElementById('mem').textContent=S.mem?`${STAGES[st]} · remembers ${S.mem}`:`${STAGES[st]} · ${cap(P[0])} ${P[1]} ${S.day} day${S.day>1?'s':''} old`;
+ document.getElementById('bond').innerHTML=`Bond · ${TIERS[tier()]}<div class="bar"><i style="width:${S.bond}%"></i></div>`;
+ document.getElementById('list').innerHTML=S.habits.map((h,i)=>`<button class="habit ${h.done?'done':''}" data-act="tick" data-i="${i}" aria-pressed="${h.done}"><span class="tick"></span>${esc(h.name)}</button>`).join('');
+ document.getElementById('nightBtn').textContent=isNight()?'Switch to daytime':'Switch to night-time';
+ save();
+}
+
+/* =================== BEHAVIOUR =================== */
+let typeT,lastAct=performance.now(),sleeping=false,pokes=[],pendingQ=null,qCool=0;
+function speak(t,q){const b=document.getElementById('bubble');if(!b)return;clearInterval(typeT);const tx=fill(t);let i=0;b.textContent='';typeT=setInterval(()=>{i+=2;b.textContent=tx.slice(0,i);if(i>=tx.length)clearInterval(typeT)},26);
+ pendingQ=q||null;const a=document.getElementById('answers');a.innerHTML=q?q.a.map((x,j)=>`<button class="btn alt sm" data-act="ans" data-j="${j}">${esc(x[0])}</button>`).join(''):''}
+function touch(){lastAct=performance.now();if(sleeping){sleeping=false;plant.sleep=false;return true}return false}
+function bondAdd(n){const t0=tier();S.bond=clamp(S.bond+n,0,100);if(tier()>t0){toast(`Bond level up: ${TIERS[tier()]}!`);plant.burst('heart',8,{spread:50,stagger:.06})}refresh()}
+function poke(){if(touch()){plant.emote('annoyed',1.6);plant.bump(.3);speak(line('wake'));return}
+ const now=performance.now();pokes=pokes.filter(t=>now-t<4000);pokes.push(now);const rx=R[S.char][pokes.length>=3?'pokeMany':'poke'];
+ plant.emote(rx.e,1.7);plant.bump(.35);if(rx.fx)plant.burst(rx.fx,3);speak(rnd(rx.l));bondAdd(pokes.length>=3?-1:1)}
+function petStart(){touch();const rx=R[S.char][S.bond<20&&R[S.char].petLow?'petLow':'pet'];plant.emote(rx.e,2.4);if(rx.fx)plant.burst(rx.fx,2);speak(rnd(rx.l));bondAdd(2)}
+function petMore(){touch();const e=plant.emo?plant.emo.n:'love';plant.emote(e,2.4);if(e!=='annoyed')plant.burst('heart',1,{spread:30});if(Math.random()<.25)bondAdd(1)}
+function maybeAsk(delay){const qs=Q[S.char].filter(q=>!S.answered.includes(q.id));if(!qs.length||performance.now()<qCool)return;qCool=performance.now()+45000;setTimeout(()=>{if(plant&&!sleeping)speak(qs[0].q,qs[0])},delay)}
+function tickApp(now){if(S.screen!=='home'||!plant||!document.getElementById('bubble'))return;
+ if(mood()==='faint')return;
+ if(isNight()&&!sleeping&&now-lastAct>40000&&!pendingQ){sleeping=true;plant.sleep=true;speak('Zzz… *tiny snore*')}
+ if(!sleeping&&!pendingQ&&now-lastAct>24000){lastAct=now;if(Math.random()<.4&&Q[S.char].some(q=>!S.answered.includes(q.id)))maybeAsk(0);else{speak(line('idle'));plant.emote('joy',.9)}}}
+
+/* =================== DAYS =================== */
+function endDay(quiet){
+ const done=allDone(),before=stageOf(S.grow),was=S.missed;let card=null;
+ S.habits.forEach(h=>{if(!h.done)h.skips=(h.skips||0)+1});
+ if(done){S.streak++;S.grow++;S.missed=0;S.bond=clamp(S.bond+3,0,100)}
+ else if(S.shields>0){S.shields--;if(!quiet)toast(`Life Insurance used. ${S.name} survived. Barely.`)}
+ else{if(S.streak>0)card={kind:'obit',head:`Here lies ${S.name}'s will to live.`,sub:`Day ${S.streak}. Cause of death: ${rnd(CAUSES)}.`};S.streak=0;S.missed++;S.bond=clamp(S.bond-6,0,100)}
+ S.best=Math.max(S.best,S.streak);S.day++;S.habits.forEach(h=>h.done=false);
+ const after=stageOf(S.grow);
+ if(after>before)card=S.grow===30?{kind:'letter',head:`A letter from ${S.name}`,sub:`Dear ${S.user||'human'}, 30 days ago you were just a person with a phone. Now you're a person with a phone and me. Thank you for coming back every single day. Love, ${S.name}.`}:{kind:'glow',head:`${S.name} just grew into: ${STAGES[after]}.`,sub:`${S.grow} good days together. I did that. Allegedly a functioning adult.`};
+ return {card,back:done&&was>0};
+}
+function afterDay(res,quiet){touch();refresh();const m=mood();
+ if(m==='faint'){speak(line('faint'));faintSheet();return}
+ if(res.back){speak(line('back'));plant.emote('love',2.5);plant.burst('heart',6,{spread:50,stagger:.08})}
+ else if(m==='meh'||m==='sad'){speak(line(m));plant.emote('sulk',1.5)}
+ else if(quiet){speak(line('all'));plant.emote('proud',2.5);plant.burst('spark',6,{spread:60,stagger:.07})}
+ else speak(line('greet'));
+ if(res.card)setTimeout(()=>shareCard(res.card),quiet?900:600)}
+function faintSheet(){
+ sheet(`<div class="host" id="fh"></div><h2>${esc(S.name)} has fainted dramatically.</h2><p class="sub">Three days without you. It was too much. Don't worry: they never truly die, and they keep everything they've grown.</p><div class="row"><button class="btn" data-act="ad">Watch an ad to revive (free)</button>${S.shields?`<button class="btn alt" data-act="shieldRevive">Use Life Insurance</button>`:''}<button class="btn alt" data-act="revive">Start fresh</button></div>`,true);
+ const fp=new Plant(document.getElementById('fh'),S.char,stageOf(S.grow));fp.mood='faint';
+}
+function revive(){S.missed=0;closeSheet();refresh();plant.emote('love',2.5);plant.bump(.4);plant.burst('spark',8,{spread:60,stagger:.05});speak(line('back'))}
+
+/* =================== SHARE CARDS =================== */
+function wrap(x,t,cx,y,w,lh){const ws=t.split(' '),out=[];let l='';for(const v of ws){const n=l?l+' '+v:v;if(x.measureText(n).width>w&&l){out.push(l);l=v}else l=n}out.push(l);out.forEach((s,i)=>x.fillText(s,cx,y+i*lh));return y+out.length*lh}
+async function shareCard(c){
+ const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const x=cv.getContext('2d');
+ const dark=c.kind==='obit',ink=dark?'#f6efe2':'#2a1f1d';
+ x.fillStyle=dark?'#2b2236':c.kind==='glow'?'#ff8fb1':c.kind==='letter'?'#fff8dc':'#ffd84d';x.fillRect(0,0,1080,1920);
+ x.fillStyle=dark?'#3a2f48':'rgba(255,255,255,.45)';x.beginPath();x.arc(540,720,400,0,7);x.fill();
+ try{await Promise.all([document.fonts.load('700 80px Fredoka'),document.fonts.load('700 44px Nunito')])}catch(e){}
+ if(plant){const img=new Image();const svg=new XMLSerializer().serializeToString(plant.svg);
+  await new Promise(r=>{img.onload=r;img.onerror=r;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});try{x.drawImage(img,220,320,640,720)}catch(e){}}
+ x.textAlign='center';x.fillStyle=ink;x.font='700 84px Fredoka, sans-serif';x.fillText('clingy',540,190);
+ x.font=`700 ${c.kind==='letter'?66:78}px Fredoka, sans-serif`;const y=wrap(x,c.head,540,1210,920,90);
+ x.font=`700 ${c.kind==='letter'?40:48}px Nunito, sans-serif`;wrap(x,c.sub,540,y+30,880,c.kind==='letter'?56:64);
+ x.fillStyle=dark?'#ff8fb1':'#2a1f1d';x.fillRect(0,1760,1080,160);x.fillStyle=dark?'#2a1f1d':'#ffd84d';x.font='700 40px Nunito, sans-serif';x.fillText('Adopt your own needy plant. Get Clingy.',540,1852);
+ let el;lastPng='';try{lastPng=cv.toDataURL('image/png');el=new Image();el.src=lastPng;el.alt=c.head}catch(e){el=cv}
+ S.caption=`${c.head} ${c.sub} #Clingy`;
+ const APP=!!window.Android;
+ sheet(`<div id="cw"></div><p class="hint">${APP?'Send it to WhatsApp Status, Instagram, TikTok or anywhere else.':'Press and hold the picture to save it. In the real app this button goes straight to WhatsApp, Instagram or TikTok.'}</p><div class="row">${APP?'<button class="btn" data-act="nshare">Share</button>':'<button class="btn" data-act="copy">Copy caption</button>'}<button class="btn alt" data-act="close">Close</button></div>`);
+ document.getElementById('cw').appendChild(el);
+}
+function cardNow(){const m=mood(),n=S.name;
+ if(S.streak>0)return{kind:'mile',head:`Day ${S.streak}. ${n} is thriving.`,sub:'I am, allegedly, a functioning adult.'};
+ if(m==='meh'||m==='sad')return{kind:'obit',head:`${n} is not okay.`,sub:`I skipped '${worst()}'. ${n} would like everyone to know.`};
+ return{kind:'mile',head:`Meet ${n}.`,sub:`My new needy plant. If ${PRON[S.pron][0]} ${S.pron==='they'?'wilt':'wilts'}, it's on me.`}}
+
+/* =================== UI =================== */
+let lastPng='';
+window.androidBack=()=>{if(!modal.hidden&&!sticky){closeSheet();return true}if(S.screen==='name'||S.screen==='habits'){S.screen=S.screen==='name'?'pick':'name';mount();return true}return false};
+const modal=document.getElementById('modal'),sheetEl=document.getElementById('sheet');let sticky=false;
+function sheet(h,st){sheetEl.innerHTML=h;modal.hidden=false;sticky=!!st}
+function closeSheet(){modal.hidden=true;sheetEl.innerHTML='';sticky=false}
+let tt;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
+ if(a==='pick'){S.char=t.dataset.k;S.name=C[S.char].n;S.pron=C[S.char].pr;S.screen='name';mount()}
+ else if(a==='go'){S.screen=t.dataset.s;mount()}
+ else if(a==='pron'){S.name=document.getElementById('nm').value.trim()||S.name;S.user=document.getElementById('un').value.trim();S.pron=t.dataset.p;document.querySelectorAll('[data-act=pron]').forEach(b=>b.classList.toggle('on',b===t))}
+ else if(a==='adopt'){S.name=(document.getElementById('nm').value.trim()||C[S.char].n).slice(0,16);S.user=document.getElementById('un').value.trim().slice(0,16);S.screen='habits';mount()}
+ else if(a==='hab'){const h=t.dataset.h,i=S.habits.findIndex(x=>x.name===h);if(i>=0)S.habits.splice(i,1);else if(S.habits.length<3)S.habits.push({name:h,done:false});else toast('Three is plenty. Even clingy plants have limits.');mount()}
+ else if(a==='custom'){const v=document.getElementById('cu').value.trim().slice(0,24);if(!v)return;if(S.habits.length>=3){toast('Three is plenty for now.');return}if(!S.habits.some(x=>x.name===v))S.habits.push({name:v,done:false});mount()}
+ else if(a==='start'){S.screen='home';mount();qCool=0;maybeAsk(6000)}
+ else if(a==='tick'){touch();const h=S.habits[+t.dataset.i];h.done=!h.done;buzz();
+  if(h.done){h.count=(h.count||0)+1;plant.burst('drop',9,{y:plant.hy-95,vy:40,g:420,vx:0,life:.55,spread:34,stagger:.04});
+   const tag=TAGS.find(([,re])=>re.test(h.name));const ad=allDone();
+   setTimeout(()=>{if(!plant)return;plant.emote(ad?'proud':'joy',2);plant.bump(.4);plant.burst(ad?'heart':'spark',ad?7:4,{spread:50,stagger:.05})},420);
+   speak(ad?line('all'):(tag&&Math.random()<.75?L[S.char].tags[tag[0]]:line('tick')));bondAdd(2);if(!ad&&Math.random()<.35)maybeAsk(3500)}
+  else speak(line('untick'));refresh()}
+ else if(a==='talk'){touch();const qs=Q[S.char].filter(q=>!S.answered.includes(q.id));if(qs.length)speak(qs[0].q,qs[0]);else{speak(line('idle'));plant.emote('joy',1.2)}}
+ else if(a==='ans'&&pendingQ){touch();const q=pendingQ,x=q.a[+t.dataset.j];S.answered.push(q.id);S.mem=x[4];plant.emote(x[3],2.6);plant.bump(.3);if(x[1]>3)plant.burst('heart',4,{spread:40,stagger:.08});if(x[3]==='annoyed')plant.burst('puff',3);speak(x[2]);bondAdd(x[1])}
+ else if(a==='buy'){S.shields+=3;toast('Prototype only: no real money moved. 3 Life Insurance shields added.');refresh();if(plant){plant.emote('joy',1.5);speak(S.char==='brenda'?'Insurance. Finally, some responsibility.':S.char==='kevin'?'Life insurance? So you DO care about my future.':S.char==='sunny'?'SAFETY NET! I feel SO protected!':"…You'd do that for me? Thank you.")}}
+ else if(a==='end'){afterDay(endDay(false),false)}
+ else if(a==='week'){let c=null;for(let i=0;i<7;i++){S.habits.forEach(h=>h.done=true);const r=endDay(true);c=r.card||c}afterDay({card:c,back:false},true)}
+ else if(a==='night'){S.night=!isNight();sleeping=false;plant.sleep=false;refresh();if(isNight()){speak(line('night'));lastAct=performance.now()-30000}else speak(line('greet'))}
+ else if(a==='reset'){S=fresh();closeSheet();mount()}
+ else if(a==='share')shareCard(cardNow());
+ else if(a==='copy'){try{navigator.clipboard.writeText(S.caption).then(()=>toast('Caption copied.'),()=>toast('Copy is blocked here. Long-press the text instead.'))}catch(err){toast('Copy is blocked here.')}}
+ else if(a==='close')closeSheet();
+ else if(a==='nshare'){try{if(lastPng)window.Android.shareImage(lastPng,S.caption);else window.Android.shareText(S.caption)}catch(err){toast('Sharing failed. Try again.')}}
+ else if(a==='ad'){let n=3;sheet(`<h2>Pretend this is a short ad.</h2><p class="big" id="cd">3</p><p class="sub">In the real app, a sponsor pays for this revive. You pay nothing.</p>`,true);const iv=setInterval(()=>{n--;const d=document.getElementById('cd');if(d)d.textContent=n;if(n<=0){clearInterval(iv);revive()}},1000)}
+ else if(a==='shieldRevive'){S.shields--;revive()}
+ else if(a==='revive'){S.missed=0;closeSheet();refresh();speak('Fresh start. '+line('greet'))}
+});
+modal.addEventListener('click',e=>{if(e.target===modal&&!sticky)closeSheet()});
+mount();
+}
+</script>
+</body>
+</html>
